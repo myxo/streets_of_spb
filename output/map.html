@@ -7,18 +7,28 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     html, body, #map { height: 100%; margin: 0; }
-    .summary { background: white; padding: 8px 12px; border-radius: 4px;
-      box-shadow: 0 1px 5px #777; font: 14px/1.4 system-ui, sans-serif; }
-    .legend i { display:inline-block; width:12px; height:4px; margin:0 6px 3px 0; }
+    .map-panel { box-sizing:border-box; width:min(264px, calc(100vw - 148px));
+      background:white; color:#24303a; border-radius:6px;
+      box-shadow:0 1px 5px #0004; font:14px/1.4 system-ui,sans-serif; }
+    .panel-heading { display:block; box-sizing:border-box; width:100%; margin:0;
+      padding:9px 12px; font:inherit; font-weight:650; text-align:left; }
+    .panel-body { padding:8px 12px; border-top:1px solid #dce1e5; }
+    .panel-body > div + div { margin-top:4px; }
+    .legend-row { display:flex; align-items:baseline; gap:8px; }
+    .legend-row i { flex:0 0 12px; height:4px; border-radius:2px;
+      align-self:flex-start; margin-top:8px; }
     .map-button { background:white; border:0; border-radius:4px; padding:8px 12px;
       box-shadow:0 1px 5px #777; cursor:pointer; font:14px/1.2 system-ui,sans-serif; }
     .map-button:hover { background:#f4f4f4; }
-    .stats-control { display:flex; flex-direction:column; align-items:flex-start;
-      gap:6px; }
-    .stats { min-width:190px; }
-    .stat-row { display:flex; justify-content:space-between; gap:16px;
+    .stats-toggle { display:flex; align-items:center; justify-content:space-between;
+      gap:8px; background:transparent; color:inherit; border:0; border-radius:6px; cursor:pointer; }
+    .stats-toggle:hover { background:#f4f6f7; }
+    .stats-toggle::after { content:''; width:6px; height:6px; margin-right:2px;
+      border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg); }
+    .stats-toggle[aria-expanded="true"]::after { transform:rotate(225deg); }
+    .stat-row { display:flex; justify-content:space-between; gap:8px;
       font-variant-numeric:tabular-nums; }
-    .stat-value { font-weight:600; }
+    .stat-value { font-weight:600; text-align:right; }
   </style>
 </head>
 <body>
@@ -69,14 +79,13 @@ const statisticsLayer = L.layerGroup([coverageLayer, boundaryLayer]).addTo(map);
 map.fitBounds([[59.9087373, 30.1777808], [59.9823652, 30.4004372]]);
 const summary = L.control({position:'topright'});
 summary.onAdd = () => {
-  const div = L.DomUtil.create('div', 'summary legend');
-  div.innerHTML = '<b>Streets left: 0 of 831</b><br>' +
-    '<i style="background:#16803a"></i>walked part<br>' +
-    '<i style="background:#e69f00"></i>not walked; street passed<br>' +
-    '<i style="background:#d62728"></i>not walked; street did not pass';
+  const div = L.DomUtil.create('div', 'map-panel legend');
+  div.innerHTML = '<b class="panel-heading">Streets left: 0 of 831</b><div class="panel-body">' +
+    '<div class="legend-row"><i style="background:#16803a"></i>walked part</div>' +
+    '<div class="legend-row"><i style="background:#e69f00"></i>not walked; street passed</div>' +
+    '<div class="legend-row"><i style="background:#d62728"></i>not walked; street did not pass</div></div>';
   return div;
 };
-summary.addTo(map);
 const statisticsToggle = L.control({position:'topleft'});
 statisticsToggle.onAdd = () => {
   const button = L.DomUtil.create('button', 'map-button');
@@ -101,12 +110,14 @@ statisticsToggle.onAdd = () => {
 statisticsToggle.addTo(map);
 const trackStatistics = L.control({position:'topright'});
 trackStatistics.onAdd = () => {
-  const container = L.DomUtil.create('div', 'stats-control');
-  const button = L.DomUtil.create('button', 'map-button', container);
+  const container = L.DomUtil.create('div', 'map-panel stats-control');
+  const button = L.DomUtil.create('button', 'panel-heading stats-toggle', container);
   button.type = 'button';
-  button.textContent = 'Track statistics ▾';
+  button.textContent = 'Track statistics';
   button.setAttribute('aria-expanded', 'false');
-  const body = L.DomUtil.create('div', 'summary stats', container);
+  const body = L.DomUtil.create('div', 'panel-body stats', container);
+  body.id = 'track-statistics-body';
+  button.setAttribute('aria-controls', body.id);
   body.hidden = true;
   body.innerHTML = "<div class=\"stat-row\"><span>Total distance</span><span class=\"stat-value\">715.4 km</span></div><div class=\"stat-row\"><span>Total time</span><span class=\"stat-value\">132 h 56 min</span></div><div class=\"stat-row\"><span>Active days</span><span class=\"stat-value\">79</span></div>";
   L.DomEvent.disableClickPropagation(container);
@@ -114,11 +125,11 @@ trackStatistics.onAdd = () => {
   L.DomEvent.on(button, 'click', () => {
     body.hidden = !body.hidden;
     button.setAttribute('aria-expanded', String(!body.hidden));
-    button.textContent = body.hidden ? 'Track statistics ▾' : 'Track statistics ▴';
   });
   return container;
 };
 trackStatistics.addTo(map);
+summary.addTo(map);
 </script>
 </body>
 </html>
